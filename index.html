@@ -309,8 +309,9 @@ DOM.errorOverlay.classList.remove("visible");
 * Fetch the stream list from the remote JSON and find the entry
 * matching the given id. Returns the iframe entry, or null.
 */
+let feedInfo = "";
 async function fetchConfig(id) {
-if (!id) return null;
+if (!id) { feedInfo = "no ?id= in the link"; return null; }
 
 for (let attempt = 1; attempt <= CONFIG.maxRetries; attempt++) {
 try {
@@ -321,10 +322,13 @@ const data = await res.json();
 const list = Array.isArray(data) ? data : (data && Array.isArray(data.iframes) ? data.iframes : []);
 
 // Find by id, fall back to name match if needed
+feedInfo = "feed loaded: " + list.length + " entries (ids: " + list.slice(0, 15).map(x => x && x.id).join(", ") + ")";
 const entry = list.find(item => item && (String(item.id).toLowerCase() === String(id).toLowerCase() || String(item.name).toLowerCase() === String(id).toLowerCase()));
 if (entry && entry.iframeSrc) return entry;
+if (entry) feedInfo += " | entry found but has no iframeSrc";
 return null;
 } catch (err) {
+feedInfo = "feed fetch failed: " + (err && err.message);
 if (attempt < CONFIG.maxRetries) {
 await delay(CONFIG.retryDelay * attempt);
 }
@@ -387,6 +391,7 @@ currentConfig = await fetchConfig(streamId);
 if (currentConfig && currentConfig.event && window.__applyEvent) window.__applyEvent(currentConfig.event);
 
 if (!currentConfig) {
+if (window.location.search.indexOf("debug") > -1) showError("DEBUG · id=\"" + streamId + "\" · " + feedInfo);
 return;
 }
 
