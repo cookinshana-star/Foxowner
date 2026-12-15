@@ -387,7 +387,6 @@ currentConfig = await fetchConfig(streamId);
 if (currentConfig && currentConfig.event && window.__applyEvent) window.__applyEvent(currentConfig.event);
 
 if (!currentConfig) {
-window.location.href = CONFIG.telegramLink;
 return;
 }
 
